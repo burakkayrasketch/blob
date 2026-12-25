@@ -12,7 +12,13 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);web.setWebViewClient(new android.webkit.WebViewClient() {
+    @Override
+    public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) {
+        startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, r.getUrl()));
+        return true;
+    }
+});
         setContentView(web);
         try (InputStream in = getAssets().open("index.html")) {
             String html = new Scanner(in, "UTF-8").useDelimiter("\\A").next();
