@@ -49,5 +49,12 @@ async function send(){
   $("send").disabled=false;p.scrollIntoView();
 }
 $("send").onclick=send;$("set").onclick=askKey;
-if(!localStorage.getItem("key"))askKey();
+if(!localStorage.getItem("key")){
+  askKey();
+  const link="https://aistudio.google.com/apikey";
+  const a=document.createElement("button");
+  a.textContent="Anahtar al";a.onclick=()=>location.href=link;
+  $("chat").append(a);
+  if(!localStorage.getItem("opened")){localStorage.setItem("opened","1");setTimeout(()=>location.href=link,1500)}
+}
 </script></body></html>
