@@ -20,8 +20,9 @@ p.user{align-self:flex-end;background:var(--blob);color:var(--on)}
 footer{display:flex;gap:8px;padding:10px}
 textarea,input,select{border:0;border-radius:20px;padding:10px 14px;background:var(--card);color:var(--ink);font:inherit}
 textarea{flex:1;resize:none}
+header button{padding:8px 11px}
 </style></head><body>
-<header><img id="logo" alt="" width="40" height="40" style="border-radius:12px"><h1>Blob</h1><button id="yeni">Yeni</button><button id="ayar">Ayarlar</button></header>
+<header><img id="logo" alt="" width="40" height="40" style="border-radius:12px"><h1>Blob</h1><button id="yeni">Yeni</button><button id="eski">Geçmiş</button><button id="ayar">Ayarlar</button></header>
 <main id="chat"></main>
 <div id="panel" hidden>
   <label for="simge">Logo ve simge</label>
@@ -35,6 +36,7 @@ textarea{flex:1;resize:none}
   <button id="sil">Anahtarı sil</button>
   <div id="durum"></div>
 </div>
+<div id="liste" hidden style="flex:1;overflow-y:auto;padding:8px 14px"></div>
 <footer><textarea id="text" rows="1" placeholder="Mesajınızı yazın"></textarea><button id="send">Gönder</button></footer>
 <script>
 const $=id=>document.getElementById(id);
@@ -107,4 +109,26 @@ fetch("https://api.github.com/repos/burakkayrasketch/blob/releases/latest").then
   s.onclick=()=>k.remove();
   k.append(g,s);document.body.append(k);
 }).catch(()=>{});
+
+let arsiv=[];try{arsiv=JSON.parse(oku("arsiv"))||[]}catch(e){}
+const kayit=()=>{yaz("arsiv",JSON.stringify(arsiv));yaz("sohbet",JSON.stringify(history))};
+function sakla(){if(history.length){arsiv.unshift(history);arsiv=arsiv.slice(0,30);history=[]}}
+function gecmisAc(ac){
+  panel(false);$("liste").hidden=!ac;$("chat").hidden=ac;document.querySelector("footer").hidden=ac;
+  $("eski").textContent=ac?"Geri":"Geçmiş";
+  if(!ac)return;
+  $("liste").textContent=arsiv.length?"":"Henüz eski sohbet yok.";
+  arsiv.forEach((m,i)=>{
+    const d=document.createElement("div"),a=document.createElement("button"),x=document.createElement("button");
+    d.style.cssText="display:flex;gap:8px;margin-bottom:8px";
+    a.style.cssText="flex:1;text-align:left;background:var(--card);color:var(--ink)";
+    a.textContent=m[0].parts[0].text.slice(0,40);x.textContent="Sil";
+    a.onclick=()=>{if(mesgul)return;arsiv.splice(i,1);sakla();history=m;kayit();ciz();gecmisAc(false)};
+    x.onclick=()=>{arsiv.splice(i,1);kayit();gecmisAc(true)};
+    d.append(a,x);$("liste").append(d);
+  });
+}
+$("eski").onclick=()=>gecmisAc($("liste").hidden);
+$("yeni").onclick=()=>{if(mesgul)return;sakla();kayit();ciz();gecmisAc(false)};
+$("ayar").onclick=()=>{const ac=$("panel").hidden;gecmisAc(false);panel(ac)};
 </script></body></html>
