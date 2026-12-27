@@ -1,14 +1,29 @@
 name: APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NO: ${{ github.run_number }}
+      KEYPASS: ${{ secrets.KEYPASS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      - name: Imza ve surum
+        env:
+          B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          test -n "$B64"
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/blob.jks"
+          echo "KEYSTORE=$RUNNER_TEMP/blob.jks" >> "$GITHUB_ENV"
+          sed -i "s/const SURUM=0;/const SURUM=$NO;/" app/src/main/assets/index.html
       - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: Blob-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Blob.apk
+      - run: gh release create "v$NO" Blob.apk --title "Blob v0.0.$NO" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
