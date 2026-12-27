@@ -2,5 +2,16 @@ plugins { id 'com.android.application' }
 android {
     namespace 'app.blob'
     compileSdk 35
-    defaultConfig { applicationId 'app.blob'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+    def no = (System.getenv('NO') ?: '1') as int
+    defaultConfig { applicationId 'app.blob'; minSdk 24; targetSdk 34; versionCode no; versionName "0.0.$no" }
+    signingConfigs {
+        debug {
+            if (System.getenv('KEYSTORE')) {
+                storeFile file(System.getenv('KEYSTORE'))
+                storePassword System.getenv('KEYPASS')
+                keyAlias 'blob'
+                keyPassword System.getenv('KEYPASS')
+            }
+        }
+    }
 }
