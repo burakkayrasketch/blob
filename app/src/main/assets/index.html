@@ -37,7 +37,8 @@ header button{padding:8px 11px}
   <div id="durum"></div>
 </div>
 <div id="liste" hidden style="flex:1;overflow-y:auto;padding:8px 14px"></div>
-<footer><textarea id="text" rows="1" placeholder="Mesajınızı yazın"></textarea><button id="send">Gönder</button></footer>
+<div id="onizle" hidden style="padding:0 14px"><img id="kucuk" alt="Seçilen fotoğraf" style="height:72px;border-radius:12px;vertical-align:middle"> <button id="kaldir">Kaldır</button></div>
+<footer><input id="dosya" type="file" accept="image/*" hidden><button id="foto" aria-label="Fotoğraf ekle">📷</button><textarea id="text" rows="1" placeholder="Mesajınızı yazın"></textarea><button id="send">Gönder</button></footer>
 <script>
 const $=id=>document.getElementById(id);
 const oku=k=>localStorage.getItem(k), yaz=(k,v)=>localStorage.setItem(k,v);
@@ -53,7 +54,7 @@ function tema(){
   document.documentElement.dataset.t=oku("tema")||(koyu?"koyu":"acik");
 }
 function panel(ac){
-  $("panel").hidden=!ac;$("chat").hidden=ac;document.querySelector("footer").hidden=ac;
+  $("panel").hidden=!ac;$("chat").hidden=ac;document.querySelector("footer").hidden=ac;$("onizle").hidden=ac||!foto;
   $("ayar").textContent=ac?"Geri":"Ayarlar";
   $("durum").textContent=oku("key")?"Anahtar kayıtlı.":"Kayıtlı anahtar yok.";
   $("al").hidden=!!oku("key");
@@ -71,20 +72,36 @@ function iste(model,key,gecmis){return new Promise((ok,hata)=>{
 })}
 let mesgul=false;
 async function send(){
-  const t=$("text").value.trim(),key=oku("key");
+  const resim=foto,t=$("text").value.trim()||(resim?"Bu fotoğrafta ne var?":""),key=oku("key");
   if(!t||mesgul)return; if(!key)return panel(true);
   mesgul=true;$("send").disabled=$("yeni").disabled=true;
-  $("text").value="";bubble(t,"user");
-  const soru={role:"user",parts:[{text:t}]},gecmis=[...history,soru];
+  $("text").value="";bubble(soru.parts[0].text,"user");
+  const soru={role:"user",parts:[{text:(resim?"📷 ":"")+t}]};
+  const gecmis=[...history,resim?{role:"user",parts:[{text:t},{inline_data:{mime_type:"image/jpeg",data:resim}}]}:soru];
   const p=bubble("Düşünüyorum…");
   try{
     let a;
     try{a=await iste("gemini-flash-lite-latest",key,gecmis)}catch(e){a=await iste("gemini-flash-latest",key,gecmis)}
-    p.textContent=a;history.push(soru,{role:"model",parts:[{text:a}]});
+    if(resim)fotoSil();p.textContent=a;history.push(soru,{role:"model",parts:[{text:a}]});
     history=history.slice(-100);yaz("sohbet",JSON.stringify(history));
   }catch(e){p.textContent=e.message;$("text").value=t}
   mesgul=false;$("send").disabled=$("yeni").disabled=false;p.scrollIntoView();
 }
+let foto=null;
+function fotoSil(){foto=null;$("onizle").hidden=true;$("dosya").value=""}
+$("foto").onclick=()=>$("dosya").click();
+$("kaldir").onclick=fotoSil;
+$("dosya").onchange=()=>{
+  const f=$("dosya").files[0];if(!f)return;
+  const u=URL.createObjectURL(f),r=new Image();
+  r.onload=()=>{
+    const o=Math.min(1,1280/Math.max(r.width,r.height)),c=document.createElement("canvas");
+    c.width=r.width*o;c.height=r.height*o;c.getContext("2d").drawImage(r,0,0,c.width,c.height);
+    const d=c.toDataURL("image/jpeg",0.85);foto=d.split(",")[1];$("kucuk").src=d;$("onizle").hidden=false;URL.revokeObjectURL(u);
+  };
+  r.onerror=()=>bubble("Fotoğraf açılamadı.");
+  r.src=u;
+};
 $("send").onclick=send;
 $("yeni").onclick=()=>{history=[];localStorage.removeItem("sohbet");panel(false);ciz()};
 $("ayar").onclick=()=>panel($("panel").hidden);
