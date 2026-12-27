@@ -77,7 +77,7 @@ async function send(){
   mesgul=true;$("send").disabled=$("yeni").disabled=true;
   $("text").value="";bubble(soru.parts[0].text,"user");
   const soru={role:"user",parts:[{text:(resim?"📷 ":"")+t}]};
-  const gecmis=[...history,resim?{role:"user",parts:[{text:t},{inline_data:{mime_type:"image/jpeg",data:resim}}]}:soru];
+  const gecmis=[...history,resim?{role:"user",parts:[{text:t},{inline_data:{mime_type:fotoTur,data:resim}}]}:soru];
   const p=bubble("Düşünüyorum…");
   try{
     let a;
@@ -87,20 +87,30 @@ async function send(){
   }catch(e){p.textContent=e.message;$("text").value=t}
   mesgul=false;$("send").disabled=$("yeni").disabled=false;p.scrollIntoView();
 }
-let foto=null;
+let foto=null,fotoTur="image/jpeg";
 function fotoSil(){foto=null;$("onizle").hidden=true;$("dosya").value=""}
 $("foto").onclick=()=>$("dosya").click();
 $("kaldir").onclick=fotoSil;
 $("dosya").onchange=()=>{
   const f=$("dosya").files[0];if(!f)return;
-  const u=URL.createObjectURL(f),r=new Image();
-  r.onload=()=>{
-    const o=Math.min(1,1280/Math.max(r.width,r.height)),c=document.createElement("canvas");
-    c.width=r.width*o;c.height=r.height*o;c.getContext("2d").drawImage(r,0,0,c.width,c.height);
-    const d=c.toDataURL("image/jpeg",0.85);foto=d.split(",")[1];$("kucuk").src=d;$("onizle").hidden=false;URL.revokeObjectURL(u);
+  const oku_=new FileReader();
+  const olmadi=()=>{fotoSil();bubble("Fotoğraf okunamadı ("+(f.type||"bilinmeyen tür")+"). Ekran görüntüsü alıp onu deneyin.")};
+  oku_.onerror=olmadi;
+  oku_.onload=()=>{
+    const ham=oku_.result,r=new Image();
+    const sec=(d,tur)=>{foto=d.split(",")[1];fotoTur=tur;$("kucuk").src=d;$("onizle").hidden=false};
+    r.onload=()=>{
+      const o=Math.min(1,1280/Math.max(r.width,r.height)),c=document.createElement("canvas");
+      c.width=r.width*o;c.height=r.height*o;c.getContext("2d").drawImage(r,0,0,c.width,c.height);
+      sec(c.toDataURL("image/jpeg",0.85),"image/jpeg");
+    };
+    r.onerror=()=>{
+      const tur=/hei[cf]$/i.test(f.type+f.name)?"image/heic":f.type;
+      if(/^image\/(jpeg|png|webp|heic|heif)$/.test(tur)&&f.size<14e6)sec(ham,tur);else olmadi();
+    };
+    r.src=ham;
   };
-  r.onerror=()=>bubble("Fotoğraf açılamadı.");
-  r.src=u;
+  oku_.readAsDataURL(f);
 };
 $("send").onclick=send;
 $("yeni").onclick=()=>{history=[];localStorage.removeItem("sohbet");panel(false);ciz()};
