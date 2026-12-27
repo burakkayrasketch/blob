@@ -21,7 +21,6 @@ textarea{flex:1;resize:none;border:0;border-radius:20px;padding:10px 14px;backgr
 <footer><textarea id="text" rows="1" placeholder="Mesajınızı yazın"></textarea><button id="send">Gönder</button></footer>
 <script>
 const $=id=>document.getElementById(id), history=[];
-const URL_="https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent";
 function bubble(t,who){const p=document.createElement("p");p.textContent=t;p.className=who||"";$("chat").append(p);p.scrollIntoView();return p}
 function askKey(){
   if($("key"))return;
@@ -31,19 +30,26 @@ function askKey(){
   b.onclick=()=>{const v=i.value.trim();if(!v)return;localStorage.setItem("key",v);p.textContent="Anahtar kaydedildi."};
   p.append(i,b);p.scrollIntoView();
 }
+function iste(model,key){return new Promise((ok,hata)=>{
+  const x=new XMLHttpRequest();
+  x.open("POST","https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent");
+  x.setRequestHeader("Content-Type","application/json");
+  x.setRequestHeader("x-goog-api-key",key);
+  x.timeout=30000;
+  x.onload=()=>{try{const d=JSON.parse(x.responseText);const a=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");a?ok(a):hata(Error("Hata "+x.status+": "+(d.error?.message||"boş cevap")))}catch(e){hata(Error("Hata "+x.status))}};
+  x.ontimeout=()=>hata(Error("Google 30 saniyede cevap vermedi"));
+  x.onerror=()=>hata(Error("İnternet bağlantısı kurulamadı"));
+  x.send(JSON.stringify({systemInstruction:{parts:[{text:"Adın Blob. Ciddi, net ve saygılı bir asistansın. Kullanıcının dilinde kısa cevap ver. Markdown kullanma."}]},contents:history.slice(-20)}));
+})}
 async function send(){
   const t=$("text").value.trim(),key=localStorage.getItem("key");
-  if(!t)return; if(!key)return askKey();
+  if(!t||$("send").disabled)return; if(!key)return askKey();
   $("text").value="";$("send").disabled=true;bubble(t,"user");
   history.push({role:"user",parts:[{text:t}]});
-  const p=bubble("Düşünüyorum…");
+  const p=bubble("Düşünüyorum v3…");
   try{
-    const r=await fetch(URL_,{signal:AbortSignal.timeout(45000),method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
-      body:JSON.stringify({systemInstruction:{parts:[{text:"Adın Blob. Ciddi, net ve saygılı bir yapay zeka asistanısın. Kullanıcının dilinde kısa ve doğru cevap ver. Bilmediğin şeyi uydurma. Markdown kullanma."}]},contents:history.slice(-20)})});
-    const d=await r.json();
-    if(!r.ok)throw new Error(r.status==429?"Ücretsiz limit doldu. Biraz sonra tekrar deneyin.":"Hata "+r.status+": "+(d.error&&d.error.message));
-    const a=(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("");
-    if(!a)throw new Error("Cevap alınamadı. Soruyu farklı yazın.");
+    let a;
+    try{a=await iste("gemini-flash-lite-latest",key)}catch(e){a=await iste("gemini-flash-latest",key)}
     p.textContent=a;history.push({role:"model",parts:[{text:a}]});
   }catch(e){p.textContent=e.message;history.pop()}
   $("send").disabled=false;p.scrollIntoView();
