@@ -75,9 +75,10 @@ async function send(){
   const resim=foto,t=$("text").value.trim()||(resim?"Bu fotoğrafta ne var?":""),key=oku("key");
   if(!t||mesgul)return; if(!key)return panel(true);
   mesgul=true;$("send").disabled=$("yeni").disabled=true;
-  $("text").value="";bubble(soru.parts[0].text,"user");
+  $("text").value="";
   const soru={role:"user",parts:[{text:(resim?"📷 ":"")+t}]};
   const gecmis=[...history,resim?{role:"user",parts:[{text:t},{inline_data:{mime_type:fotoTur,data:resim}}]}:soru];
+  bubble(soru.parts[0].text,"user");
   const p=bubble("Düşünüyorum…");
   try{
     let a;
