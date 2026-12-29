@@ -1,0 +1,21 @@
+name: Web
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir site
+          cp app/src/main/assets/index.html site/
+          cp app/src/main/res/drawable-nodpi/logo0.png site/icon.png
+          sed -i 's|</title>|</title><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes">|' site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4
