@@ -113,6 +113,16 @@ $("dosya").onchange=()=>{
   };
   oku_.readAsDataURL(f);
 };
+$("chat").addEventListener("click",e=>{
+  const p=e.target.closest("p");
+  if(!p||p.textContent.startsWith("Düşünüyorum")||String(getSelection()))return;
+  const a=document.createElement("textarea");a.value=p.textContent;a.readOnly=true;a.style.cssText="position:fixed;opacity:0";
+  document.body.append(a);a.select();const oldu=document.execCommand("copy");a.remove();
+  if(!oldu)return;
+  const n=document.createElement("div");n.textContent="Kopyalandı";
+  n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:var(--blob);color:var(--on)";
+  document.body.append(n);setTimeout(()=>n.remove(),1200);
+});
 $("send").onclick=send;
 $("yeni").onclick=()=>{history=[];localStorage.removeItem("sohbet");panel(false);ciz()};
 $("ayar").onclick=()=>panel($("panel").hidden);
