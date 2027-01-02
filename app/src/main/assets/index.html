@@ -65,15 +65,18 @@ function panel(ac){
   $("durum").textContent=oku("key")?"Anahtar kayıtlı.":"Kayıtlı anahtar yok.";
   $("al").hidden=!!oku("key");
 }
-function iste(model,key,gecmis){return new Promise((ok,hata)=>{
+function iste(model,key,gecmis,akis){return new Promise((ok,hata)=>{
   const x=new XMLHttpRequest();
-  x.open("POST","https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent");
+  x.open("POST","https://generativelanguage.googleapis.com/v1beta/models/"+model+":streamGenerateContent?alt=sse");
   x.setRequestHeader("Content-Type","application/json");
   x.setRequestHeader("x-goog-api-key",key);
-  x.timeout=30000;
-  x.onload=()=>{try{const d=JSON.parse(x.responseText);const a=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");a?ok(a):hata(Error("Hata "+x.status+": "+(d.error?.message||"boş cevap")))}catch(e){hata(Error("Hata "+x.status))}};
-  x.ontimeout=()=>hata(Error("Google 30 saniyede cevap vermedi"));
-  x.onerror=()=>hata(Error("İnternet bağlantısı kurulamadı"));
+  let sure;
+  const bekle=()=>{clearTimeout(sure);sure=setTimeout(()=>{x.abort();hata(Error("Google 30 saniyede cevap vermedi"))},30000)};
+  const topla=()=>{let a="";for(const l of x.responseText.split("\n")){if(!l.startsWith("data:"))continue;try{a+=(JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts||[]).map(p=>p.thought?"":p.text||"").join("")}catch(e){}}return a};
+  x.onprogress=()=>{bekle();const a=topla();if(a)akis(a)};
+  x.onload=()=>{clearTimeout(sure);const a=topla();if(x.status==200&&a)return ok(a);let m="boş cevap";try{const d=JSON.parse(x.responseText);m=(d[0]||d).error.message}catch(e){}hata(Error("Hata "+x.status+": "+m))};
+  x.onerror=()=>{clearTimeout(sure);hata(Error("İnternet bağlantısı kurulamadı"))};
+  bekle();
   x.send(JSON.stringify({systemInstruction:{parts:[{text:"Adın Blob. Ciddi, net ve saygılı bir asistansın. Kullanıcının dilinde kısa cevap ver. Markdown kullanma."}]},contents:gecmis.slice(-21)}));
 })}
 let mesgul=false;
@@ -88,7 +91,8 @@ async function send(){
   const p=bubble("Düşünüyorum…","dusun");
   try{
     let a;
-    try{a=await iste("gemini-flash-lite-latest",key,gecmis)}catch(e){a=await iste("gemini-flash-latest",key,gecmis)}
+    const akis=m=>{p.classList.remove("dusun");p.textContent=m;p.scrollIntoView(false)};
+    try{a=await iste("gemini-flash-lite-latest",key,gecmis,akis)}catch(e){a=await iste("gemini-flash-latest",key,gecmis,akis)}
     if(resim)fotoSil();p.textContent=a;history.push(soru,{role:"model",parts:[{text:a}]});
     history=history.slice(-100);yaz("sohbet",JSON.stringify(history));
   }catch(e){p.textContent=e.message;$("text").value=t}
