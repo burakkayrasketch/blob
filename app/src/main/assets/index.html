@@ -79,6 +79,17 @@ function iste(model,key,gecmis,akis){return new Promise((ok,hata)=>{
   bekle();
   x.send(JSON.stringify({systemInstruction:{parts:[{text:"Adın Blob. Ciddi, net ve saygılı bir asistansın. Kullanıcının dilinde kısa cevap ver. Markdown kullanma."}]},contents:gecmis.slice(-21)}));
 })}
+async function hava(t,key){
+  if(!/hava|sıcaklık|derece|yağmur|yağış|kar yağ/i.test(t))return "";
+  try{
+    const sehir=(await iste("gemini-flash-lite-latest",key,[{role:"user",parts:[{text:"Aşağıdaki mesaj bir yerin güncel ya da yakın tarihli hava durumunu soruyorsa yalnızca şehir adını yaz, değilse yalnızca YOK yaz: "+t}]}],()=>{})).trim();
+    if(/^yok\.?$/i.test(sehir))return "";
+    const al=async u=>(await fetch(u,{signal:AbortSignal.timeout(10000)})).json();
+    const y=(await al("https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name="+encodeURIComponent(sehir))).results[0];
+    const h=await al("https://api.open-meteo.com/v1/forecast?latitude="+y.latitude+"&longitude="+y.longitude+"&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=3&timezone=auto");
+    return "[Uygulamanın Open-Meteo'dan az önce aldığı veri, "+y.name+". Cevabı buna göre ver ve kaynağı Open-Meteo olarak belirt: "+JSON.stringify({su_an:h.current,birimler:h.current_units,gunluk:h.daily})+"]";
+  }catch(e){return "[Hava durumu verisi alınamadı, tahmin uydurma.]"}
+}
 let mesgul=false;
 async function send(){
   const resim=foto,t=$("text").value.trim()||(resim?"Bu fotoğrafta ne var?":""),key=oku("key");
@@ -91,6 +102,7 @@ async function send(){
   const p=bubble("Düşünüyorum…","dusun");
   try{
     let a;
+    if(!resim){const ek=await hava(t,key);if(ek)gecmis[gecmis.length-1]={role:"user",parts:[{text:t+"\n\n"+ek}]};}
     const akis=m=>{p.classList.remove("dusun");p.textContent=m;p.scrollIntoView(false)};
     try{a=await iste("gemini-flash-lite-latest",key,gecmis,akis)}catch(e){a=await iste("gemini-flash-latest",key,gecmis,akis)}
     if(resim)fotoSil();p.textContent=a;history.push(soru,{role:"model",parts:[{text:a}]});
