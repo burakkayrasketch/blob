@@ -25,6 +25,8 @@ body{height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) e
 button,select{touch-action:manipulation}
 textarea,input,select{font-size:16px;min-width:0;-webkit-appearance:none}
 p{cursor:pointer}
+.dusun::before{content:"";display:inline-block;width:18px;height:17px;margin-right:10px;vertical-align:-3px;background:var(--blob);border-radius:58% 42% 55% 45%/52% 58% 42% 48%;animation:dusun 1.2s ease-in-out infinite}
+@keyframes dusun{50%{border-radius:42% 58% 40% 60%/60% 40% 60% 40%;transform:rotate(180deg) scale(.7)}to{transform:rotate(360deg)}}
 </style></head><body>
 <header><img id="logo" alt="" width="40" height="40" style="border-radius:12px"><h1>Blob</h1><button id="yeni">Yeni</button><button id="eski">Geçmiş</button><button id="ayar">Ayarlar</button></header>
 <main id="chat"></main>
@@ -83,14 +85,14 @@ async function send(){
   const soru={role:"user",parts:[{text:(resim?"📷 ":"")+t}]};
   const gecmis=[...history,resim?{role:"user",parts:[{text:t},{inline_data:{mime_type:fotoTur,data:resim}}]}:soru];
   bubble(soru.parts[0].text,"user");
-  const p=bubble("Düşünüyorum…");
+  const p=bubble("Düşünüyorum…","dusun");
   try{
     let a;
     try{a=await iste("gemini-flash-lite-latest",key,gecmis)}catch(e){a=await iste("gemini-flash-latest",key,gecmis)}
     if(resim)fotoSil();p.textContent=a;history.push(soru,{role:"model",parts:[{text:a}]});
     history=history.slice(-100);yaz("sohbet",JSON.stringify(history));
   }catch(e){p.textContent=e.message;$("text").value=t}
-  mesgul=false;$("send").disabled=$("yeni").disabled=false;p.scrollIntoView();
+  p.classList.remove("dusun");mesgul=false;$("send").disabled=$("yeni").disabled=false;p.scrollIntoView();
 }
 let foto=null,fotoTur="image/jpeg";
 function fotoSil(){foto=null;$("onizle").hidden=true;$("dosya").value=""}
@@ -128,6 +130,7 @@ $("chat").addEventListener("click",e=>{
   document.body.append(n);setTimeout(()=>n.remove(),1200);
 });
 $("send").onclick=send;
+$("text").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches){e.preventDefault();send()}});
 $("yeni").onclick=()=>{history=[];localStorage.removeItem("sohbet");panel(false);ciz()};
 $("ayar").onclick=()=>panel($("panel").hidden);
 $("tema").value=oku("tema")||"";
